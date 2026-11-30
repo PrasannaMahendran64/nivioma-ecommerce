@@ -1,0 +1,11 @@
+{
+  "buildCommand": "npm --prefix my-project run build",
+  "outputDirectory": "my-project/dist",
+  "installCommand": "npm --prefix my-project install",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
