@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import server from "./app.js";
+import app from "./app.js";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -17,7 +17,7 @@ const startServer = async () => {
 
     console.log("MongoDB connected successfully");
 
-    server.listen(port, () => {
+    app.listen(port, () => {
       console.log(`Server is running on port ${port}`);
     });
   } catch (error) {

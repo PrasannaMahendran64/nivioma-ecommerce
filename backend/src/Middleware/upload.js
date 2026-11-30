@@ -2,8 +2,11 @@
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import os from "os";
 
-const uploadDirectory = path.resolve("uploads/products");
+const uploadDirectory = process.env.VERCEL
+  ? path.join(os.tmpdir(), "uploads/products")
+  : path.resolve("uploads/products");
 
 if (!fs.existsSync(uploadDirectory)) {
   fs.mkdirSync(uploadDirectory, { recursive: true });
