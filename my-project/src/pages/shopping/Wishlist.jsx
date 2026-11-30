@@ -17,8 +17,7 @@ import {
   removeWishlistItem,
   addToCart,
 } from "../../services/shoppingApi";
-
-const API = "http://localhost:4000";
+import { BACKEND_URL as API } from "../../utils/constants";
 
 const getImage = (product) => {
   const image =

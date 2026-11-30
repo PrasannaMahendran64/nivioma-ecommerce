@@ -19,9 +19,9 @@ import {
     updateCart,
     removeCartItem,
 } from "../../services/shoppingApi";
+import { BACKEND_URL as API } from "../../utils/constants";
 
 const FREE_SHIPPING = 999;
-const API = "http://localhost:4000";
 
 const getImage = (images) => {
     if (!images) return "/placeholder.png";

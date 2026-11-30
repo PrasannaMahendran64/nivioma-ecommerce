@@ -1,6 +1,7 @@
 import axios from "axios";
+import { API_URL as BASE_API } from "../utils/constants";
 
-const API_URL = `${import.meta.env.VITE_API_URL || "http://localhost:4000/api"}/auth`;
+const API_URL = `${BASE_API}/auth`;
 
 const AuthService = {
   async signup(data) {
