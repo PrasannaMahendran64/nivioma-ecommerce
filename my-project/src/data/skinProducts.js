@@ -1,4 +1,4 @@
-const IMAGE_BASE_URL = "http://localhost:4000";
+import { BACKEND_URL as IMAGE_BASE_URL } from "../utils/constants";
 export const skinProducts = [
   {
     id: "aloe-gel",

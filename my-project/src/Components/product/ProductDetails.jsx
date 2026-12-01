@@ -13,8 +13,7 @@ import toast from "react-hot-toast";
 import { addToCart as addCartItem } from "../../services/shoppingApi";
 
 import { getProductBySlug, getProducts } from "../../data/products";
-
-const API = "http://localhost:4000";
+import { BACKEND_URL as API } from "../../utils/constants";
 
 const imageUrl = (image) => {
   if (!image) return "/placeholder-product.png";

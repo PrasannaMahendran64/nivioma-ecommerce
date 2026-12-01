@@ -12,7 +12,7 @@ import {
 } from "react-icons/fi";
 import toast from "react-hot-toast";
 import { Link } from "react-router-dom";
-const API = "http://localhost:4000/api";
+import { API_URL as API, BACKEND_URL } from "../../utils/constants";
 
 const steps = [
   {
@@ -97,10 +97,10 @@ const getImage = (images) => {
   const path = images.replace(/^\/+/, "");
 
   if (path.toLowerCase().startsWith("uploads/")) {
-    return `http://localhost:4000/${path}`;
+    return `${BACKEND_URL}/${path}`;
   }
 
-  return `http://localhost:4000/uploads/${path}`;
+  return `${BACKEND_URL}/uploads/${path}`;
 };
 
 const TrackOrder = () => {

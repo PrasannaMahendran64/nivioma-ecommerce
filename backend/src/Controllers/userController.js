@@ -5,9 +5,11 @@ import { OAuth2Client } from "google-auth-library";
 import UserModel from "../Models/authModel.js";
 import generateToken from "../utils/GenerateToken.js";
 
-const googleClient = new OAuth2Client(
-  process.env.GOOGLE_CLIENT_ID
-);
+const googleClientId =
+  process.env.GOOGLE_CLIENT_ID ||
+  "387541158258-dpj91igbi832daam2tb59gaukls77hg7.apps.googleusercontent.com";
+
+const googleClient = new OAuth2Client(googleClientId);
 
 // Reusable user response
 const formatUser = (user) => ({
@@ -180,7 +182,7 @@ export const googleLogin = async (req, res) => {
 
     const ticket = await googleClient.verifyIdToken({
       idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID,
+      audience: googleClientId,
     });
 
     const payload = ticket.getPayload();

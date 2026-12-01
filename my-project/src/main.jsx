@@ -13,7 +13,7 @@ import ScrollToTop from './Components/common/ScrollToTop.jsx'
 import { AuthProvider } from './context/AuthContext.jsx';
 
 createRoot(document.getElementById('root')).render(
-  <GoogleOAuthProvider clientId="387541158258-dpj91igbi832daam2tb59gaukls77hg7.apps.googleusercontent.com">
+  <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || "387541158258-dpj91igbi832daam2tb59gaukls77hg7.apps.googleusercontent.com"}>
   <StrictMode>
     <BrowserRouter>
     <AuthProvider>

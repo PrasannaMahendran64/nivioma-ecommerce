@@ -22,8 +22,7 @@ import {
 } from "../../services/shoppingApi";
 
 import ShoppingLoader from "../../Components/common/ShoppingLoader";
-
-const API_IMAGE = "http://localhost:4000";
+import { BACKEND_URL as API_IMAGE } from "../../utils/constants";
 
 const getImage = (product) => {
   const image =

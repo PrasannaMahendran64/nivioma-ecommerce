@@ -28,8 +28,7 @@ import {
 
 import CartDrawer from "../pages/shopping/Cart";
 import WishlistDrawer from "../pages/shopping/Wishlist";
-
-const API_URL = "http://localhost:4000/api";
+import { API_URL } from "../utils/constants";
 
 const Navbar = () => {
    const { pathname } = useLocation();

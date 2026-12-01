@@ -13,8 +13,7 @@ import {
   FiLoader,
 } from "react-icons/fi";
 import toast from "react-hot-toast";
-
-const API = "http://localhost:4000/api";
+import { API_URL as API } from "../../utils/constants";
 
 const MyAccount = () => {
   const navigate = useNavigate();

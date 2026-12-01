@@ -78,7 +78,7 @@ const ingredients = {
   },
 };
 
-const API = "http://localhost:4000";
+import { BACKEND_URL as API } from "../../utils/constants";
 
 const getImage = (images) => {
   if (!images) return "/placeholder.png";
