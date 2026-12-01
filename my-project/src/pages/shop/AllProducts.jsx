@@ -19,7 +19,7 @@ const AllProducts = ({ onAddToCart }) => {
     { label: "All", value: "all" },
     { label: "Best Sellers", value: "best-sellers" },
     { label: "Face Care", value: "face-care" },
-    { label: "Skincare", value: "skincare" },
+    { label: "Skincare", value: "skin-care" },
     { label: "Hair Care", value: "hair-care" },
     { label: "Kids Care", value: "kids-care" },
     { label: "Body Care", value: "body-care" },
@@ -80,7 +80,7 @@ const AllProducts = ({ onAddToCart }) => {
   const pageTitle =
     category === "best-sellers"
       ? "Best Sellers"
-      : category === "skincare"
+      : category === "skin-care"
       ? "Skincare Collection"
       : category === "hair-care"
       ? "Hair Care Collection"
