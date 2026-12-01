@@ -1,27 +1,25 @@
+
 import { GoogleLogin } from "@react-oauth/google";
 import { useNavigate } from "react-router-dom";
-
+import toast from "react-hot-toast";
 
 import { useAuth } from "../../context/AuthContext";
 import AuthService from "../../services/Services";
 
-const SocialLogin = ({ onError }) => {
+const SocialLogin = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleGoogleSuccess = async (credentialResponse) => {
     try {
-      // Validate Google credential
       const credential = credentialResponse?.credential;
 
       if (!credential) {
         throw new Error("Google credential is missing.");
       }
 
-      // Send Google credential to backend
       const response = await AuthService.googleLogin(credential);
 
-      // Validate backend response
       const token =
         response?.token ||
         response?.accessToken ||
@@ -37,18 +35,15 @@ const SocialLogin = ({ onError }) => {
         );
       }
 
-      // Save authentication through AuthContext
-      login({
-        token,
-        user,
-      });
+      login({ token, user });
 
-      // Redirect after successful login
+      toast.success("Google login successful!");
+
       navigate("/", { replace: true });
     } catch (error) {
       console.error("Google Login Error:", error);
 
-      onError?.(
+      toast.error(
         error.response?.data?.message ||
           error.message ||
           "Google login failed. Please try again."
@@ -57,7 +52,7 @@ const SocialLogin = ({ onError }) => {
   };
 
   const handleGoogleError = () => {
-    onError?.("Google login failed. Please try again.");
+    toast.error("Google login failed. Please try again.");
   };
 
   return (

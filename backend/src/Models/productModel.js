@@ -1,9 +1,7 @@
-
 import mongoose from "mongoose";
 
 const productSchema = new mongoose.Schema(
   {
-    // Basic product information
     name: {
       type: String,
       required: [true, "Product name is required"],
@@ -46,10 +44,9 @@ const productSchema = new mongoose.Schema(
       default: "",
     },
 
-    // Pricing
     price: {
       type: Number,
-      required: [true, "Product price is required"],
+      required: true,
       min: 0,
     },
 
@@ -59,17 +56,25 @@ const productSchema = new mongoose.Schema(
       min: 0,
     },
 
-    // Images
     images: {
       type: [String],
       default: [],
     },
 
-    // Category
-    category: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Category",
-      required: [true, "Category is required"],
+    // Multiple categories
+    categories: {
+      type: [
+        {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Category",
+        },
+      ],
+      required: true,
+      validate: {
+        validator: (value) =>
+          Array.isArray(value) && value.length >= 1,
+        message: "At least one category is required",
+      },
     },
 
     subcategory: {
@@ -78,7 +83,6 @@ const productSchema = new mongoose.Schema(
       default: "",
     },
 
-    // Product information
     productType: {
       type: String,
       trim: true,
@@ -126,14 +130,12 @@ const productSchema = new mongoose.Schema(
       default: "",
     },
 
-    // Stock management
     stock: {
       type: Number,
       default: 0,
       min: 0,
     },
 
-    // Ingredients
     ingredients: {
       type: [String],
       default: [],
@@ -145,12 +147,10 @@ const productSchema = new mongoose.Schema(
           type: String,
           required: true,
         },
-
         type: {
           type: String,
           default: "",
         },
-
         benefit: {
           type: String,
           default: "",
@@ -158,44 +158,37 @@ const productSchema = new mongoose.Schema(
       },
     ],
 
-    // Product benefits
     benefits: {
       type: [String],
       default: [],
     },
 
-    // Skin types
     skinTypes: {
       type: [String],
       default: [],
     },
 
-    // Skin concerns
     skinConcerns: {
       type: [String],
       default: [],
     },
 
-    // Usage instructions
     howToUse: {
       type: [String],
       default: [],
     },
 
-    // Product safety
     warnings: {
       type: [String],
       default: [],
     },
 
-    // FAQs
     faq: [
       {
         question: {
           type: String,
           required: true,
         },
-
         answer: {
           type: String,
           required: true,
@@ -203,13 +196,11 @@ const productSchema = new mongoose.Schema(
       },
     ],
 
-    // Tags
     tags: {
       type: [String],
       default: [],
     },
 
-    // Product visibility
     isFeatured: {
       type: Boolean,
       default: false,
@@ -232,9 +223,17 @@ productSchema.index({
   tags: "text",
 });
 
-productSchema.index({ category: 1, isActive: 1 });
+productSchema.index({
+  categories: 1,
+  isActive: 1,
+});
+
 productSchema.index({ price: 1 });
-productSchema.index({ isFeatured: 1, isActive: 1 });
+
+productSchema.index({
+  isFeatured: 1,
+  isActive: 1,
+});
 
 const Product = mongoose.model("Product", productSchema);
 

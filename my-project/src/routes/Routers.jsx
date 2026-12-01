@@ -36,7 +36,7 @@ const Routers = () => {
         <Route path="/" element={<Layout />}>
           {/* Public Routes */}
           <Route index element={<HomePage />} />
-          <Route path="shop" element={<AllProducts/>} />
+          <Route path="all-products" element={<AllProducts/>} />
           <Route path="category/:category" element={<ShopByCategory/>} />
           <Route path="product/:slug" element={<ProductDetails />} />
           <Route path="/ingredients/:slug" element={<IngredientPage/>}/>

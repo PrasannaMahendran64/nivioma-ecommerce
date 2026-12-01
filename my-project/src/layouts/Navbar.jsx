@@ -264,6 +264,10 @@ const Navbar = () => {
       menu: "ingredients",
     },
     {
+  name: "All Products",
+  path: "/all-products",
+},
+    {
   name: "Skin Discovery",
   path: "/skin-discovery",
 },

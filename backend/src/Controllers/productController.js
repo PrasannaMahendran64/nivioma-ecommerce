@@ -1,7 +1,22 @@
 
+import mongoose from "mongoose";
 import Product from "../Models/productModel.js";
 import Category from "../Models/categoryModel.js";
 import slugify from "../utils/slugify.js";
+
+// ==========================================
+// SHARED CATEGORY CONFIGURATION
+// ==========================================
+
+const SHARED_CATEGORY_SLUGS = [
+  "face-care",
+  "skincare",
+  "body-care",
+];
+
+// ==========================================
+// HELPER FUNCTIONS
+// ==========================================
 
 // Parse arrays from JSON or comma-separated form-data
 const parseArray = (value) => {
@@ -22,7 +37,7 @@ const parseArray = (value) => {
   return [];
 };
 
-// Parse nested arrays of objects (FAQ, ingredient details)
+// Parse nested object arrays
 const parseObjectArray = (value) => {
   if (Array.isArray(value)) return value;
 
@@ -38,12 +53,14 @@ const parseObjectArray = (value) => {
   return [];
 };
 
-// Parse boolean values from Postman
+// Parse boolean values
 const parseBoolean = (value) => {
   if (typeof value === "boolean") return value;
+
   if (typeof value === "string") {
     return value.toLowerCase() === "true";
   }
+
   return false;
 };
 
@@ -61,7 +78,103 @@ const parseImages = (req, existingImages = []) => {
     : bodyImages;
 };
 
+// ==========================================
+// RESOLVE CATEGORY IDS
+// Automatically assign shared categories
+// ==========================================
+
+const resolveCategoryIds = async (categories) => {
+  const categoryIds = parseArray(categories);
+
+  if (!categoryIds.length) {
+    throw new Error("At least one category is required");
+  }
+
+  // Remove duplicate IDs
+  const uniqueIds = [
+    ...new Set(categoryIds.map(String)),
+  ];
+
+  // Validate ObjectIds
+  const invalidIds = uniqueIds.filter(
+    (id) => !mongoose.Types.ObjectId.isValid(id)
+  );
+
+  if (invalidIds.length) {
+    throw new Error("Invalid category ID");
+  }
+
+  // Fetch selected categories
+  const selectedCategories = await Category.find({
+    _id: { $in: uniqueIds },
+  });
+
+  if (selectedCategories.length !== uniqueIds.length) {
+    throw new Error("One or more categories are invalid");
+  }
+
+  // Check selected categories are active
+  const inactiveCategory = selectedCategories.find(
+    (category) => !category.isActive
+  );
+
+  if (inactiveCategory) {
+    throw new Error(
+      `Category ${inactiveCategory.name} is inactive`
+    );
+  }
+
+  // Check shared category selection
+  const hasSharedCategory = selectedCategories.some(
+    (category) =>
+      SHARED_CATEGORY_SLUGS.includes(category.slug)
+  );
+
+  let finalCategories = [...selectedCategories];
+
+  if (hasSharedCategory) {
+    // Fetch all three shared categories
+    const sharedCategories = await Category.find({
+      slug: { $in: SHARED_CATEGORY_SLUGS },
+    });
+
+    if (sharedCategories.length !== 3) {
+      throw new Error(
+        "Please create Face Care, Skincare and Body Care categories first"
+      );
+    }
+
+    const inactiveSharedCategory = sharedCategories.find(
+      (category) => !category.isActive
+    );
+
+    if (inactiveSharedCategory) {
+      throw new Error(
+        `${inactiveSharedCategory.name} category is inactive`
+      );
+    }
+
+    finalCategories = [
+      ...finalCategories,
+      ...sharedCategories,
+    ];
+  }
+
+  // Return unique category IDs
+  return [
+    ...new Map(
+      finalCategories.map((category) => [
+        category._id.toString(),
+        category._id,
+      ])
+    ).values(),
+  ];
+};
+
+// ==========================================
 // CREATE PRODUCT
+// ==========================================
+
 export const createProduct = async (req, res) => {
   try {
     const {
@@ -70,7 +183,7 @@ export const createProduct = async (req, res) => {
       shortDescription,
       price,
       compareAtPrice,
-      category,
+      categories,
       stock,
       ingredients,
       ingredientDetails,
@@ -98,15 +211,24 @@ export const createProduct = async (req, res) => {
     } = req.body;
 
     // Required fields
-    if (!name || !description || price === undefined || !category) {
+    if (
+      !name ||
+      !description ||
+      price === undefined ||
+      categories === undefined
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Name, description, price and category are required",
+        message:
+          "Name, description, price and categories are required",
       });
     }
 
     // Price validation
-    if (!Number.isFinite(Number(price)) || Number(price) < 0) {
+    if (
+      !Number.isFinite(Number(price)) ||
+      Number(price) < 0
+    ) {
       return res.status(400).json({
         success: false,
         message: "Price must be a valid non-negative number",
@@ -118,46 +240,42 @@ export const createProduct = async (req, res) => {
       compareAtPrice !== undefined &&
       compareAtPrice !== null &&
       compareAtPrice !== "" &&
-      (!Number.isFinite(Number(compareAtPrice)) ||
-        Number(compareAtPrice) < 0)
+      (
+        !Number.isFinite(Number(compareAtPrice)) ||
+        Number(compareAtPrice) < 0
+      )
     ) {
       return res.status(400).json({
         success: false,
-        message: "Compare-at price must be a valid non-negative number",
+        message: "Invalid compare-at price",
       });
     }
 
     // Stock validation
-    if (!Number.isInteger(Number(stock ?? 0)) || Number(stock ?? 0) < 0) {
+    if (
+      !Number.isInteger(Number(stock ?? 0)) ||
+      Number(stock ?? 0) < 0
+    ) {
       return res.status(400).json({
         success: false,
         message: "Stock must be a non-negative integer",
       });
     }
 
-    // Category validation
-    const validCategory = await Category.findById(category);
+    // Resolve categories automatically
+    const finalCategoryIds = await resolveCategoryIds(
+      categories
+    );
 
-    if (!validCategory) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid category",
-      });
-    }
-
-    if (!validCategory.isActive) {
-      return res.status(400).json({
-        success: false,
-        message: "Cannot add a product to an inactive category",
-      });
-    }
-
-    // Slug generation
+    // Generate slug
     const slug = slugify(name);
 
-    // Duplicate check
+    // Check duplicate product
     const existingProduct = await Product.findOne({
-      $or: [{ name: name.trim() }, { slug }],
+      $or: [
+        { name: name.trim() },
+        { slug },
+      ],
     });
 
     if (existingProduct) {
@@ -175,7 +293,9 @@ export const createProduct = async (req, res) => {
       brand,
       description,
       shortDescription,
+
       price: Number(price),
+
       compareAtPrice:
         compareAtPrice === "" ||
         compareAtPrice === undefined ||
@@ -185,7 +305,8 @@ export const createProduct = async (req, res) => {
 
       images: parseImages(req),
 
-      category: validCategory._id,
+      categories: finalCategoryIds,
+
       stock: Number(stock ?? 0),
 
       // Arrays
@@ -212,17 +333,23 @@ export const createProduct = async (req, res) => {
       storageInstructions,
 
       isFeatured: parseBoolean(isFeatured),
+
       isActive:
         isActive === undefined
           ? true
           : parseBoolean(isActive),
     });
 
+    const populatedProduct = await Product.findById(
+      product._id
+    ).populate("categories", "name slug");
+
     return res.status(201).json({
       success: true,
       message: "Product created successfully",
-      data: product,
+      data: populatedProduct,
     });
+
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({
@@ -231,18 +358,24 @@ export const createProduct = async (req, res) => {
       });
     }
 
-    return res.status(500).json({
+    return res.status(
+      /category/i.test(error.message) ? 400 : 500
+    ).json({
       success: false,
       message: error.message,
     });
   }
 };
 
+// ==========================================
 // GET ALL PRODUCTS
+// ==========================================
+
 export const getProducts = async (req, res) => {
   try {
     const {
       search,
+      categories,
       category,
       minPrice,
       maxPrice,
@@ -256,26 +389,39 @@ export const getProducts = async (req, res) => {
     const filter = {};
 
     // Product status
-    if (status === "active") filter.isActive = true;
-    else if (status === "inactive") filter.isActive = false;
-    else if (status !== "all") filter.isActive = true;
+    if (status === "active") {
+      filter.isActive = true;
+    } else if (status === "inactive") {
+      filter.isActive = false;
+    } else if (status !== "all") {
+      filter.isActive = true;
+    }
 
     // Search
     if (search?.trim()) {
-      filter.$text = { $search: search.trim() };
+      filter.$text = {
+        $search: search.trim(),
+      };
     }
 
-    // Category filter
-    if (category) {
-      const categoryDoc = await Category.findOne({
-        slug: category,
-      });
+    // Support both category and categories
+    const selectedCategory = categories || category;
 
-      if (categoryDoc) {
-        filter.category = categoryDoc._id;
-      } else if (/^[a-f\d]{24}$/i.test(category)) {
-        filter.category = category;
+    // Category filter
+    if (selectedCategory) {
+      let categoryDoc = null;
+
+      if (/^[a-f\d]{24}$/i.test(selectedCategory)) {
+        categoryDoc = await Category.findById(
+          selectedCategory
+        );
       } else {
+        categoryDoc = await Category.findOne({
+          slug: selectedCategory,
+        });
+      }
+
+      if (!categoryDoc) {
         return res.status(200).json({
           success: true,
           count: 0,
@@ -285,6 +431,9 @@ export const getProducts = async (req, res) => {
           data: [],
         });
       }
+
+      // MongoDB matches the ID inside the categories array
+      filter.categories = categoryDoc._id;
     }
 
     // Price filter
@@ -301,12 +450,25 @@ export const getProducts = async (req, res) => {
     }
 
     // Featured filter
-    if (featured === "true") filter.isFeatured = true;
-    if (featured === "false") filter.isFeatured = false;
+    if (featured === "true") {
+      filter.isFeatured = true;
+    }
+
+    if (featured === "false") {
+      filter.isFeatured = false;
+    }
 
     // Pagination
-    const pageNumber = Math.max(1, Number(page) || 1);
-    const pageSize = Math.min(100, Math.max(1, Number(limit) || 12));
+    const pageNumber = Math.max(
+      1,
+      Number(page) || 1
+    );
+
+    const pageSize = Math.min(
+      100,
+      Math.max(1, Number(limit) || 12)
+    );
+
     const skip = (pageNumber - 1) * pageSize;
 
     // Sorting
@@ -319,11 +481,13 @@ export const getProducts = async (req, res) => {
       nameZA: { name: -1 },
     };
 
-    const sortBy = sortOptions[sort] || sortOptions.newest;
+    const sortBy =
+      sortOptions[sort] || sortOptions.newest;
 
+    // Fetch products and total count
     const [products, total] = await Promise.all([
       Product.find(filter)
-        .populate("category", "name slug")
+        .populate("categories", "name slug")
         .sort(sortBy)
         .skip(skip)
         .limit(pageSize),
@@ -339,6 +503,7 @@ export const getProducts = async (req, res) => {
       pages: Math.ceil(total / pageSize),
       data: products,
     });
+
   } catch (error) {
     return res.status(500).json({
       success: false,
@@ -347,14 +512,21 @@ export const getProducts = async (req, res) => {
   }
 };
 
+// ==========================================
 // GET PRODUCT BY SLUG
+// ==========================================
+
 export const getProductBySlug = async (req, res) => {
   try {
-    const product = await Product.findOne({
+    const filter = {
       slug: req.params.slug,
-    }).populate("category", "name slug");
+      isActive: true,
+    };
 
-    if (!product || !product.isActive) {
+    const product = await Product.findOne(filter)
+      .populate("categories", "name slug");
+
+    if (!product) {
       return res.status(404).json({
         success: false,
         message: "Product not found",
@@ -365,6 +537,7 @@ export const getProductBySlug = async (req, res) => {
       success: true,
       data: product,
     });
+
   } catch (error) {
     return res.status(500).json({
       success: false,
@@ -373,7 +546,10 @@ export const getProductBySlug = async (req, res) => {
   }
 };
 
+// ==========================================
 // UPDATE PRODUCT
+// ==========================================
+
 export const updateProduct = async (req, res) => {
   try {
     const product = await Product.findById(req.params.id);
@@ -390,10 +566,6 @@ export const updateProduct = async (req, res) => {
       "brand",
       "description",
       "shortDescription",
-      "price",
-      "compareAtPrice",
-      "category",
-      "stock",
       "weight",
       "subcategory",
       "productType",
@@ -406,53 +578,11 @@ export const updateProduct = async (req, res) => {
       "storageInstructions",
     ];
 
-    // Update basic fields
+    // Update normal fields
     for (const field of allowedFields) {
       if (req.body[field] !== undefined) {
         product[field] = req.body[field];
       }
-    }
-
-    // Update arrays
-    const arrayFields = [
-      "ingredients",
-      "benefits",
-      "skinTypes",
-      "skinConcerns",
-      "tags",
-      "howToUse",
-      "warnings",
-    ];
-
-    for (const field of arrayFields) {
-      if (req.body[field] !== undefined) {
-        product[field] = parseArray(req.body[field]);
-      }
-    }
-
-    // Nested arrays
-    if (req.body.ingredientDetails !== undefined) {
-      product.ingredientDetails = parseObjectArray(
-        req.body.ingredientDetails
-      );
-    }
-
-    if (req.body.faq !== undefined) {
-      product.faq = parseObjectArray(req.body.faq);
-    }
-
-    // Image URL updates
-    if (req.body.images !== undefined) {
-      product.images = parseArray(req.body.images);
-    }
-
-    // Append uploaded images
-    if (req.files?.length) {
-      const uploadedImages = req.files.map(
-        (file) => `/uploads/products/${file.filename}`
-      );
-
-      product.images = [...product.images, ...uploadedImages];
     }
 
     // Update name and slug
@@ -486,26 +616,29 @@ export const updateProduct = async (req, res) => {
 
     // Update price
     if (req.body.price !== undefined) {
-      if (
-        !Number.isFinite(Number(req.body.price)) ||
-        Number(req.body.price) < 0
-      ) {
+      const price = Number(req.body.price);
+
+      if (!Number.isFinite(price) || price < 0) {
         return res.status(400).json({
           success: false,
           message: "Invalid product price",
         });
       }
 
-      product.price = Number(req.body.price);
+      product.price = price;
     }
 
     // Update compare-at price
     if (req.body.compareAtPrice !== undefined) {
+      const value = req.body.compareAtPrice;
+
       if (
-        req.body.compareAtPrice !== "" &&
-        req.body.compareAtPrice !== null &&
-        (!Number.isFinite(Number(req.body.compareAtPrice)) ||
-          Number(req.body.compareAtPrice) < 0)
+        value !== "" &&
+        value !== null &&
+        (
+          !Number.isFinite(Number(value)) ||
+          Number(value) < 0
+        )
       ) {
         return res.status(400).json({
           success: false,
@@ -514,10 +647,9 @@ export const updateProduct = async (req, res) => {
       }
 
       product.compareAtPrice =
-        req.body.compareAtPrice === "" ||
-        req.body.compareAtPrice === null
+        value === "" || value === null
           ? null
-          : Number(req.body.compareAtPrice);
+          : Number(value);
     }
 
     // Update stock
@@ -527,56 +659,90 @@ export const updateProduct = async (req, res) => {
       if (!Number.isInteger(stock) || stock < 0) {
         return res.status(400).json({
           success: false,
-          message: "Stock must be a non-negative integer",
+          message: "Invalid product stock",
         });
       }
 
       product.stock = stock;
     }
 
-    // Update category
-    if (req.body.category !== undefined) {
-      const validCategory = await Category.findById(
-        req.body.category
+    // Update categories
+    if (req.body.categories !== undefined) {
+      product.categories = await resolveCategoryIds(
+        req.body.categories
       );
-
-      if (!validCategory) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid category",
-        });
-      }
-
-      if (!validCategory.isActive) {
-        return res.status(400).json({
-          success: false,
-          message: "Cannot assign product to an inactive category",
-        });
-      }
-
-      product.category = validCategory._id;
     }
 
-    // Boolean updates
+    // Update array fields
+    const arrayFields = [
+      "ingredients",
+      "benefits",
+      "skinTypes",
+      "skinConcerns",
+      "tags",
+      "howToUse",
+      "warnings",
+    ];
+
+    for (const field of arrayFields) {
+      if (req.body[field] !== undefined) {
+        product[field] = parseArray(req.body[field]);
+      }
+    }
+
+    // Update nested arrays
+    if (req.body.ingredientDetails !== undefined) {
+      product.ingredientDetails = parseObjectArray(
+        req.body.ingredientDetails
+      );
+    }
+
+    if (req.body.faq !== undefined) {
+      product.faq = parseObjectArray(req.body.faq);
+    }
+
+    // Replace image URLs if provided
+    if (req.body.images !== undefined) {
+      product.images = parseArray(req.body.images);
+    }
+
+    // Append uploaded images
+    if (req.files?.length) {
+      const uploadedImages = req.files.map(
+        (file) => `/uploads/products/${file.filename}`
+      );
+
+      product.images = [
+        ...product.images,
+        ...uploadedImages,
+      ];
+    }
+
+    // Update boolean fields
     if (req.body.isFeatured !== undefined) {
-      product.isFeatured = parseBoolean(req.body.isFeatured);
+      product.isFeatured = parseBoolean(
+        req.body.isFeatured
+      );
     }
 
     if (req.body.isActive !== undefined) {
-      product.isActive = parseBoolean(req.body.isActive);
+      product.isActive = parseBoolean(
+        req.body.isActive
+      );
     }
 
     await product.save();
 
     const updatedProduct = await Product.findById(
       product._id
-    ).populate("category", "name slug");
+    ).populate("categories", "name slug");
 
     return res.status(200).json({
       success: true,
       message: "Product updated successfully",
       data: updatedProduct,
     });
+
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({
@@ -585,14 +751,19 @@ export const updateProduct = async (req, res) => {
       });
     }
 
-    return res.status(500).json({
+    return res.status(
+      /category/i.test(error.message) ? 400 : 500
+    ).json({
       success: false,
       message: error.message,
     });
   }
 };
 
+// ==========================================
 // DELETE PRODUCT
+// ==========================================
+
 export const deleteProduct = async (req, res) => {
   try {
     const product = await Product.findById(req.params.id);
@@ -604,12 +775,15 @@ export const deleteProduct = async (req, res) => {
       });
     }
 
-    await Product.deleteOne({ _id: product._id });
+    await Product.deleteOne({
+      _id: product._id,
+    });
 
     return res.status(200).json({
       success: true,
       message: "Product deleted successfully",
     });
+
   } catch (error) {
     return res.status(500).json({
       success: false,

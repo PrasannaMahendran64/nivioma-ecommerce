@@ -279,7 +279,7 @@ const LoginPage = () => {
                 )}
               </button>
             </form>
-            <SocialLogin onError={setError} />
+            <SocialLogin/>
 
             {/* SIGNUP LINK */}
             <p className="mt-8 text-center text-sm text-[#718071]">

@@ -1,7 +1,5 @@
-
 import { useEffect, useState } from "react";
 import { getProducts } from "../data/products";
-
 
 const useProducts = (params = {}) => {
   const [products, setProducts] = useState([]);
@@ -18,13 +16,9 @@ const useProducts = (params = {}) => {
 
         const response = await getProducts(params);
 
-        // Supports common API response formats
-        const productData =
-          response.data?.products ??
-          response.data?.data ??
-          response.data ??
-          response.products ??
-          [];
+        console.log("Products API response:", response);
+
+        const productData = response?.data;
 
         if (!cancelled) {
           setProducts(
@@ -32,10 +26,11 @@ const useProducts = (params = {}) => {
           );
         }
       } catch (err) {
+        console.error("Products API error:", err);
+
         if (!cancelled) {
           setError(
-            err.response?.data?.message ||
-              "Unable to load products."
+            err.response?.data?.message || "Unable to load products."
           );
         }
       } finally {

@@ -1,4 +1,3 @@
-
 import Category from "../Models/categoryModel.js";
 import Product from "../Models/productModel.js";
 import slugify from "../utils/slugify.js";
@@ -15,10 +14,14 @@ export const createCategory = async (req, res) => {
       });
     }
 
-    const slug = slugify(name);
+    const cleanName = name.trim();
+    const slug = slugify(cleanName);
 
     const existingCategory = await Category.findOne({
-      $or: [{ name: name.trim() }, { slug }],
+      $or: [
+        { name: { $regex: `^${cleanName}$`, $options: "i" } },
+        { slug },
+      ],
     });
 
     if (existingCategory) {
@@ -29,7 +32,7 @@ export const createCategory = async (req, res) => {
     }
 
     const category = await Category.create({
-      name: name.trim(),
+      name: cleanName,
       slug,
       description: description || "",
       image: image || "",
@@ -55,14 +58,24 @@ export const getCategories = async (req, res) => {
 
     const filter = {};
 
-    if (search) {
-      filter.name = { $regex: search, $options: "i" };
+    if (search?.trim()) {
+      const escapedSearch = search.trim().replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+      );
+
+      filter.name = {
+        $regex: escapedSearch,
+        $options: "i",
+      };
     }
 
     if (status === "active") filter.isActive = true;
     if (status === "inactive") filter.isActive = false;
 
-    const categories = await Category.find(filter).sort({ createdAt: -1 });
+    const categories = await Category.find(filter).sort({
+      createdAt: -1,
+    });
 
     return res.status(200).json({
       success: true,
@@ -77,10 +90,12 @@ export const getCategories = async (req, res) => {
   }
 };
 
-// GET SINGLE CATEGORY
+// GET CATEGORY BY SLUG
 export const getCategoryBySlug = async (req, res) => {
   try {
-    const category = await Category.findOne({ slug: req.params.slug });
+    const category = await Category.findOne({
+      slug: req.params.slug,
+    });
 
     if (!category) {
       return res.status(404).json({
@@ -116,14 +131,15 @@ export const updateCategory = async (req, res) => {
     }
 
     if (name !== undefined) {
-      if (!name.trim()) {
+      if (typeof name !== "string" || !name.trim()) {
         return res.status(400).json({
           success: false,
           message: "Category name cannot be empty",
         });
       }
 
-      const slug = slugify(name);
+      const cleanName = name.trim();
+      const slug = slugify(cleanName);
 
       const duplicate = await Category.findOne({
         slug,
@@ -137,13 +153,31 @@ export const updateCategory = async (req, res) => {
         });
       }
 
-      category.name = name.trim();
+      category.name = cleanName;
       category.slug = slug;
     }
 
-    if (description !== undefined) category.description = description;
-    if (image !== undefined) category.image = image;
-    if (isActive !== undefined) category.isActive = isActive;
+    if (description !== undefined) {
+      category.description = description;
+    }
+
+    if (image !== undefined) {
+      category.image = image;
+    }
+
+    if (isActive !== undefined) {
+      if (
+        typeof isActive !== "boolean" &&
+        !["true", "false"].includes(isActive)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid category status",
+        });
+      }
+
+      category.isActive = isActive === true || isActive === "true";
+    }
 
     await category.save();
 
@@ -173,17 +207,20 @@ export const deleteCategory = async (req, res) => {
     }
 
     const productExists = await Product.exists({
-      category: category._id,
+      categories: category._id,
     });
 
     if (productExists) {
       return res.status(409).json({
         success: false,
-        message: "Cannot delete category because products are linked to it",
+        message:
+          "Cannot delete category because products are linked to it",
       });
     }
 
-    await Category.deleteOne({ _id: category._id });
+    await Category.deleteOne({
+      _id: category._id,
+    });
 
     return res.status(200).json({
       success: true,

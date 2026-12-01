@@ -1,5 +1,5 @@
 
-import { Link } from "react-router-dom";
+import { Link , useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 
 import {
@@ -37,6 +37,7 @@ const getImage = (product) => {
 };
 
 const ProductCard = ({ product, onAddToCart }) => {
+   const navigate = useNavigate();
   const [isWishlisted, setIsWishlisted] = useState(
     Boolean(product?.isWishlisted)
   );
@@ -126,51 +127,64 @@ const ProductCard = ({ product, onAddToCart }) => {
   // ADD TO CART
   // =========================
 
-  const handleAddToCart = async () => {
-    if (!product?._id) {
-      toast.error("Product information is missing.");
-      return;
+  
+const handleAddToCart = async () => {
+  // Check login before calling the cart API
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    toast.error("Please login first to add products to your bag.");
+
+    navigate("/login", {
+      state: {
+        from: window.location.pathname,
+      },
+    });
+
+    return;
+  }
+
+  if (!product?._id) {
+    toast.error("Product information is missing.");
+    return;
+  }
+
+  if (stock <= 0) {
+    toast.error("This product is currently out of stock.");
+    return;
+  }
+
+  if (cartLoading) return;
+
+  try {
+    setCartLoading(true);
+
+    if (onAddToCart) {
+      await onAddToCart(product, 1);
+    } else {
+      await addToCart(product._id, 1);
     }
 
-    if (stock <= 0) {
-      toast.error("This product is currently out of stock.");
-      return;
-    }
+    setIsAdded(true);
+    toast.success(`${product.name} added to your bag!`);
 
-    if (cartLoading) return;
+    window.dispatchEvent(new Event("cartUpdated"));
 
-    try {
-      setCartLoading(true);
+    setTimeout(() => {
+      setIsAdded(false);
+    }, 1800);
+  } catch (error) {
+    console.error("Add to cart error:", error);
 
-      if (onAddToCart) {
-        await onAddToCart(product, 1);
-      } else {
-        await addToCart(product._id, 1);
-      }
+    toast.error(
+      error.response?.data?.message ||
+        "Unable to add product to cart."
+    );
+  } finally {
+    setCartLoading(false);
+  }
+};
 
-      setIsAdded(true);
-
-      toast.success(`${product.name} added to your bag!`);
-
-      // Update Navbar and any other cart listeners
-      window.dispatchEvent(
-        new Event("cartUpdated")
-      );
-
-      setTimeout(() => {
-        setIsAdded(false);
-      }, 1800);
-    } catch (error) {
-      console.error("Add to cart error:", error);
-
-      toast.error(
-        error.response?.data?.message ||
-          "Unable to add product to cart."
-      );
-    } finally {
-      setCartLoading(false);
-    }
-  };
 
   // =========================
   // WISHLIST

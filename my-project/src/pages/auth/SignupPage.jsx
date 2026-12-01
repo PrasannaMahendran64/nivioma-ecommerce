@@ -351,7 +351,7 @@ const handleSubmit = async (e) => {
             </form>
 
             {/* SOCIAL LOGIN */}
-            <SocialLogin onError={setError} />
+            <SocialLogin/>
             {/* LOGIN LINK */}
             <p className="mt-8 text-center text-sm text-[#718071]">
               Already have an account?
