@@ -1,5 +1,5 @@
 
-import api from "./adminapi";
+import api from "./AdminApi";
 
 // Get all customers
 export const getAllCustomers = async (params = {}) => {

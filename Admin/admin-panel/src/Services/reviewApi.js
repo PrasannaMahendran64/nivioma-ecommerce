@@ -1,5 +1,5 @@
 
-import api from "./adminapi";
+import api from "./AdminApi";
 
 // Get all reviews
 export const getAllReviews = async (params = {}) => {

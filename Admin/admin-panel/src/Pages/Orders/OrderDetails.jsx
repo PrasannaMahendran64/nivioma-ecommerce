@@ -21,6 +21,7 @@ import {
   getOrderById,
   updateOrderStatus,
 } from "../../Services/orderApi";
+import { getImageUrl } from "../../utils/constants";
 import toast from "react-hot-toast";
 const ORDER_STATUSES = [
   "pending",
@@ -260,13 +261,7 @@ const OrderDetails = () => {
                 >
 
                   <img
-  src={
-    item.image
-      ? `http://localhost:4000${item.image}`
-      : item.product?.images?.[0]
-        ? `http://localhost:4000${item.product.images[0]}`
-        : "/placeholder.png"
-  }
+  src={getImageUrl(item.image || item.product?.images?.[0])}
   alt={item.name}
   className="w-20 h-20 rounded-xl object-cover bg-gray-50 border border-gray-100"
   onError={(e) => {

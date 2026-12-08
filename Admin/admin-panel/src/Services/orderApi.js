@@ -1,5 +1,5 @@
 
-import api from "./adminapi";
+import api from "./AdminApi";
 
 // GET ALL ORDERS
 export const getAllOrders = async () => {

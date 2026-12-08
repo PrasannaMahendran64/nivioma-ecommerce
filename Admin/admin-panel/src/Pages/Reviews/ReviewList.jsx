@@ -21,6 +21,7 @@ import {
   updateReviewStatus,
   deleteReview,
 } from "../../Services/reviewApi";
+import { getImageUrl } from "../../utils/constants";
 
 const ReviewList = () => {
   const [reviews, setReviews] = useState([]);
@@ -298,7 +299,7 @@ const ReviewList = () => {
                     <div className="w-20 h-20 rounded-xl bg-gray-50 border border-gray-100 overflow-hidden shrink-0">
                       {review.product?.images?.[0] ? (
                         <img
-                          src={`http://localhost:4000${review.product.images[0]}`}
+                          src={getImageUrl(review.product.images[0])}
                           alt={review.product?.name || "Product"}
                           className="w-full h-full object-cover"
                           onError={(e) => {

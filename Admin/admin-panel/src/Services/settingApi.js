@@ -1,5 +1,5 @@
 
-import api from "./adminapi";
+import api from "./AdminApi";
 
 // Get settings
 export const getSettings = async () => {

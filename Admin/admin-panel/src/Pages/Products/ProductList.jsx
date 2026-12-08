@@ -20,6 +20,7 @@ import {
   getCategories,
   deleteProduct,
 } from "../../Services/productApi";
+import { getImageUrl } from "../../utils/constants";
 
 const ProductList = () => {
   const navigate = useNavigate();
@@ -128,19 +129,6 @@ const ProductList = () => {
     setDeletingId(null);
   }
 };
-
-  const getImageUrl = (image) => {
-    if (!image) return "";
-
-    if (image.startsWith("http")) return image;
-
-    const baseURL = (
-      import.meta.env.VITE_API_URL ||
-      "http://localhost:4000/api"
-    ).replace(/\/api\/?$/, "");
-
-    return `${baseURL}${image.startsWith("/") ? "" : "/"}${image}`;
-  };
 
   return (
     <div className="space-y-6">

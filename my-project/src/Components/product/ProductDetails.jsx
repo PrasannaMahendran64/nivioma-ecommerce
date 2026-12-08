@@ -13,14 +13,11 @@ import toast from "react-hot-toast";
 import { addToCart as addCartItem } from "../../services/shoppingApi";
 
 import { getProductBySlug, getProducts } from "../../data/products";
-import { API_URL } from "../../utils/constants";
-// Backend image base URL
-const API = import.meta.env.VITE_IMAGE_BASE_URL ||
-  API_URL.replace(/\/api\/?$/, "");
+import { BACKEND_URL as API } from "../../utils/constants";
 
 // Product image URL helper
 const imageUrl = (image) => {
-  if (!image) return "/placeholder-product.png";
+  if (!image) return "/placeholder.png";
 
   // Handle MongoDB image objects
   if (typeof image === "object") {
@@ -33,7 +30,7 @@ const imageUrl = (image) => {
   }
 
   if (typeof image !== "string" || !image.trim()) {
-    return "/placeholder-product.png";
+    return "/placeholder.png";
   }
 
   image = image.trim();

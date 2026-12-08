@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 
-import api from "../Services/adminapi";
+import api from "../Services/AdminApi";
 
 const AdminContext = createContext(null);
 
