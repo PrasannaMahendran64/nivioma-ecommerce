@@ -21,7 +21,7 @@ const UserSchema = new mongoose.Schema(
       default: null,
     },
 
-    password: {
+    password: { 
       type: String,
       default: null,
     },
@@ -37,10 +37,7 @@ const UserSchema = new mongoose.Schema(
       default: null,
     },
 
-    // facebookId: {
-    //   type: String,
-    //   default: null,
-    // },
+    
 
     isAdmin: {
       type: Boolean,

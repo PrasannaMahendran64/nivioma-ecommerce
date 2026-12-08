@@ -13,24 +13,47 @@ import toast from "react-hot-toast";
 import { addToCart as addCartItem } from "../../services/shoppingApi";
 
 import { getProductBySlug, getProducts } from "../../data/products";
-import { BACKEND_URL as API } from "../../utils/constants";
+import { API_URL } from "../../utils/constants";
+// Backend image base URL
+const API = import.meta.env.VITE_IMAGE_BASE_URL ||
+  API_URL.replace(/\/api\/?$/, "");
 
+// Product image URL helper
 const imageUrl = (image) => {
   if (!image) return "/placeholder-product.png";
 
+  // Handle MongoDB image objects
   if (typeof image === "object") {
-    image = image.url || image.path || image.filename;
+    image =
+      image.url ||
+      image.path ||
+      image.filename ||
+      image.file ||
+      "";
   }
 
-  if (!image || typeof image !== "string") {
+  if (typeof image !== "string" || !image.trim()) {
     return "/placeholder-product.png";
   }
 
-  if (image.startsWith("http")) return image;
-  if (image.startsWith("/uploads")) return `${API}${image}`;
+  image = image.trim();
 
-  return `${API}/uploads/${image}`;
-};
+  // Already a complete URL
+  if (/^https?:\/\//i.test(image)) {
+    return image;
+  }
+
+  // Remove leading slash
+  const cleanImage = image.replace(/^\/+/, "");
+
+  // Backend uploads folder
+  if (cleanImage.startsWith("uploads/")) {
+    return `${API}/${cleanImage}`;
+  }
+
+  // Image filename or products/filename
+  return `${API}/uploads/${cleanImage}`;
+};  
 
 const price = (value) =>
   new Intl.NumberFormat("en-IN", {

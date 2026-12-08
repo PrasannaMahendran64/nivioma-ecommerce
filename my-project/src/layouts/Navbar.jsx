@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useLocation } from "react-router-dom";
+import { getCategories } from "../services/categoryApi";
 
 import {
   FiUser,
@@ -34,13 +35,37 @@ const Navbar = () => {
    const { pathname } = useLocation();
   const isHomePage = pathname === "/";
   const navigate = useNavigate();
-
+const [categories, setCategories] = useState([]);
    const [scrolled, setScrolled] = useState(false);
 
   // =========================
   // SCROLL EFFECT
   // =========================
+useEffect(() => {
+  const fetchCategories = async () => {
+    try {
+      const response = await getCategories();
 
+      const categoryList = Array.isArray(response)
+        ? response
+        : Array.isArray(response.data)
+          ? response.data
+          : response.categories ||
+            response.data?.categories ||
+            [];
+
+      setCategories(
+        categoryList.filter(
+          (category) => category.isActive !== false
+        )
+      );
+    } catch (error) {
+      console.error("Navbar categories error:", error);
+    }
+  };
+
+  fetchCategories();
+}, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -290,64 +315,52 @@ const Navbar = () => {
   // COMBO ITEMS
   // =========================
 
-  const comboItems = [
-    {
+  const comboItems = categories.map((category) => {
+  const slug = category.slug?.toLowerCase();
+
+  const comboConfig = {
+    "gift-sets": {
       name: "Family Kit",
       desc: "Everyday care for the family",
       icon: FiUser,
-      path: "/shop?category=gift-sets",
     },
-    
-    {
+    "hair-care": {
       name: "Hair Combo",
       desc: "A nourishing haircare routine",
       icon: FiDroplet,
-      path: "/shop?category=hair-care",
     },
-    {
+    "face-care": {
       name: "Face Combo",
       desc: "Your daily natural glow routine",
       icon: FiSmile,
-      path: "/shop?category=face-care",
     },
-    {
+    "kids-care": {
       name: "Kids Combo",
-      desc: "Your daily natural glow routine",
+      desc: "Gentle everyday care for kids",
       icon: FiSmile,
-      path: "/shop?category=kids-care",
-    }
-  ];
+    },
+  };
+
+  const config = comboConfig[slug];
+
+  if (!config) return null;
+
+  return {
+    ...config,
+    path: `/all-products?category=${encodeURIComponent(category.slug)}`,
+  };
+}).filter(Boolean);
 
   // =========================
   // OFFER ITEMS
   // =========================
 
-  const offerItems = [
-    {
-      name: "Hair Care",
-      desc: "Everyday hair essentials",
-      icon: FiDroplet,
-      path: "/shop?category=hair-care",
-    },
-    {
-      name: "Face Care",
-      desc: "Glow with natural care",
-      icon: FiSmile,
-      path: "/shop?category=face-care",
-    },
-    {
-      name: "Kids Care",
-      desc: "Gentle care for little ones",
-      icon: FiGift,
-      path: "/shop?category=kids-care",
-    },
-    {
-      name: "Combos",
-      desc: "Discover product bundles",
-      icon: FiLayers,
-      path: "/shop?category=gift-sets",
-    },
-  ];
+  const offerItems = categories.map((category) => ({
+  name: category.name,
+  desc: `Explore ${category.name} products`,
+  icon: FiLayers,
+  path: `/all-products?category=${encodeURIComponent(category.slug)}`,
+}));
 
   // =========================
   // INGREDIENT ITEMS
@@ -398,7 +411,7 @@ const Navbar = () => {
       description:
         "Discover carefully curated skincare and haircare sets for your everyday routine.",
       button: "Explore Combos",
-      path: "/combos",
+      path: "/all-products",
       icon: FiGift,
       items: comboItems,
     },
@@ -410,7 +423,7 @@ const Navbar = () => {
       description:
         "Explore our collections and discover your everyday beauty essentials.",
       button: "Explore Offers",
-      path: "/offers",
+      path: "/all-products",
       icon: FiPercent,
       items: offerItems,
     },

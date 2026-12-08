@@ -96,12 +96,12 @@ export const createCheckout = async (req, res) => {
         subtotal += price * item.quantity;
 
         orderItems.push({
-          product: product._id,
-          name: product.name,
-          image: product.image,
-          price,
-          quantity: item.quantity,
-        });
+  product: product._id,
+  name: product.name,
+  image: product.images?.[0] || "",
+  price,
+  quantity: item.quantity,
+});
       }
 
       const shippingFee = 0;
@@ -378,5 +378,196 @@ export const cancelOrder = async (req, res) => {
     });
   } finally {
     await session.endSession();
+  }
+};
+
+
+// ==========================================
+// ADMIN: GET ALL ORDERS
+// ==========================================
+export const getAllOrdersAdmin = async (req, res) => {
+  try {
+    const orders = await Order.find()
+      .populate("user", "userName email mobilenumber")
+      .populate("orderItems.product", "name images")
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      count: orders.length,
+      orders,
+    });
+  } catch (error) {
+    console.error("Get all orders error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch orders",
+    });
+  }
+};
+
+// ==========================================
+// ADMIN: GET SINGLE ORDER
+// ==========================================
+export const getOrderByIdAdmin = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid order ID",
+      });
+    }
+
+    const order = await Order.findById(orderId)
+      .populate("user", "userName email mobilenumber")
+      .populate("orderItems.product", "name images");
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      order,
+    });
+  } catch (error) {
+    console.error("Get order details error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch order details",
+    });
+  }
+};
+
+// ==========================================
+// ADMIN: UPDATE ORDER STATUS
+// ==========================================
+export const updateOrderStatusAdmin = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const { orderStatus } = req.body;
+
+    const allowedStatuses = [
+      "pending",
+      "confirmed",
+      "processing",
+      "shipped",
+      "delivered",
+    ];
+
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid order ID",
+      });
+    }
+
+    if (!allowedStatuses.includes(orderStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid order status",
+      });
+    }
+
+    const order = await Order.findById(orderId);
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found",
+      });
+    }
+
+    if (order.orderStatus === "cancelled") {
+      return res.status(400).json({
+        success: false,
+        message: "Cancelled orders cannot be updated",
+      });
+    }
+
+    order.orderStatus = orderStatus;
+    await order.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Order status updated successfully",
+      order,
+    });
+  } catch (error) {
+    console.error("Update order status error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to update order status",
+    });
+  }
+};
+
+// ==========================================
+// ADMIN: UPDATE PAYMENT STATUS
+// ==========================================
+export const updatePaymentStatusAdmin = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const { paymentStatus } = req.body;
+
+    const allowedStatuses = ["pending", "paid", "failed"];
+
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid order ID",
+      });
+    }
+
+    if (!allowedStatuses.includes(paymentStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid payment status",
+      });
+    }
+
+    const order = await Order.findById(orderId);
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found",
+      });
+    }
+
+    // Do not accidentally reverse a completed payment.
+    if (order.paymentStatus === "paid" && paymentStatus !== "paid") {
+      return res.status(400).json({
+        success: false,
+        message: "A paid order cannot be changed to another payment status",
+      });
+    }
+
+    order.paymentStatus = paymentStatus;
+    order.paidAt =
+      paymentStatus === "paid" ? order.paidAt || new Date() : null;
+
+    await order.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Payment status updated successfully",
+      order,
+    });
+  } catch (error) {
+    console.error("Update payment status error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to update payment status",
+    });
   }
 };

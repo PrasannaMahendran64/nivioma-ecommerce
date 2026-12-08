@@ -5,6 +5,11 @@ import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
 import router from "./Routers/routes.js";
+import adminRoutes from "./Routers/adminRoutes.js";
+import adminCustomerRouter from "./Routers/adminCustomerRouter.js";
+import dashboardRoutes from "./Routers/dashboardRoutes.js";
+import reviewRouter from "./Routers/reviewRouter.js";
+import adminSettingRouter from "./Routers/adminSettingRouter.js";
 
 const app = express();
 
@@ -40,6 +45,16 @@ app.use(
 // API Routes
 app.use("/api", router);
 
+app.use("/api/admin", adminRoutes); // Admin routes
+
+app.use("/api/admin/dashboard", dashboardRoutes);
+
+app.use("/api/admin/customers", adminCustomerRouter);
+
+app.use("/api/reviews", reviewRouter);
+
+app.use("/api/admin/settings", adminSettingRouter);
+  
 // Health check
 app.get("/", (req, res) => {
   res.status(200).json({

@@ -8,6 +8,8 @@ import {
   getMe,
 } from "../Controllers/userController.js";
 
+
+
 import AuthMiddleware from "../Middleware/auth.js";
 
 
@@ -27,6 +29,7 @@ import {
   createProduct,
   getProducts,
   getProductBySlug,
+  getProductById,
   updateProduct,
   deleteProduct,
 } from "../Controllers/productController.js";
@@ -51,7 +54,12 @@ import {
   verifyPayment,
   getMyOrders,
   getMyOrderById,
+  getAllOrdersAdmin,
+  getOrderByIdAdmin,
+  updateOrderStatusAdmin,
+  updatePaymentStatusAdmin
 } from "../Controllers/orderController.js";
+import { protectAdmin } from "../Middleware/adminAuth.js";
 
 // Authentication
 router.post("/auth/register", register);
@@ -63,17 +71,17 @@ router.get("/auth/me", AuthMiddleware, getMe);
 // CATEGORIES
 router.get("/categories", getCategories);
 router.get("/categories/:slug", getCategoryBySlug);
-router.post("/categories", AuthMiddleware, createCategory);
-router.put("/categories/:id", AuthMiddleware, updateCategory);
-router.delete("/categories/:id", AuthMiddleware, deleteCategory);
+router.post("/categories", protectAdmin, createCategory);
+router.put("/categories/:id", protectAdmin, updateCategory);
+router.delete("/categories/:id", protectAdmin, deleteCategory);
 
 // PRODUCTS
 router.get("/products", getProducts);
 router.get("/products/:slug", getProductBySlug);
-router.post("/products",AuthMiddleware,upload.array("images", 5),createProduct);
-
-router.delete("/products/:id", AuthMiddleware, deleteProduct);
-router.put( "/products/:id",AuthMiddleware,upload.array("images", 5),updateProduct);
+router.post("/products",protectAdmin,upload.array("images", 5),createProduct);
+router.delete("/products/:id", protectAdmin, deleteProduct);
+router.put( "/products/:id",protectAdmin,upload.array("images", 5),updateProduct);
+router.get( "/products/id/:id",protectAdmin, getProductById);
 
 
 
@@ -98,7 +106,10 @@ router.post("/orders/checkout",AuthMiddleware, createCheckout);
 router.post("/orders/verify-payment", AuthMiddleware, verifyPayment);
 router.get("/orders/my-orders",AuthMiddleware, getMyOrders);
 router.get("/orders/:orderId",AuthMiddleware, getMyOrderById);
-
+router.get("/admin/orders", protectAdmin, getAllOrdersAdmin);
+router.get("/admin/orders/:orderId", protectAdmin, getOrderByIdAdmin);
+router.put( "/admin/orders/:orderId/status",protectAdmin, updateOrderStatusAdmin);
+router.put("/admin/orders/:orderId/payment",protectAdmin, updatePaymentStatusAdmin);
 
 
 export default router;
